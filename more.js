@@ -17,15 +17,111 @@ const plannedSkips = (t0 = now()) => occurrences(t0, SEM_END).filter(o => o.end 
 
 /* ---------- подразделы «Прогулов» ---------- */
 function skipsSubSeg() {
-  return `<div class="seg glass sub-seg" role="group" aria-label="Раздел">${[['stats', 'Статистика'], ['certs', 'Справки'], ['work', 'Работа']]
+  return `<div class="seg glass sub-seg" role="group" aria-label="Раздел">${[['stats', 'Статистика'], ['subj', 'Предметы'], ['work', 'Работа']]
     .map(([k, l]) => `<button data-sub="${k}" aria-pressed="${state.sub === k}">${l}</button>`).join('')}</div>`;
 }
 function renderSkipsSub() {
   return `${brand()}
-    <header class="page-title img-title"><div><h1><span class="title-pix">Прогулы</span></h1><p>${state.sub === 'work' ? 'Когда можно брать смены' : 'Анализ пропусков'}</p></div><img class="only-light pt-st" src="${stickerNow(ST_SHIFT.skips)}" alt=""></header>
+    <header class="page-title img-title"><div><h1><span class="title-pix">Прогулы</span></h1><p>${state.sub === 'work' ? 'Когда можно брать смены' : 'Пропуски по предмету'}</p></div><img class="only-light pt-st" src="${stickerNow(ST_SHIFT.skips)}" alt=""></header>
     ${skipsSubSeg()}
-    <div class="fade-in">${state.sub === 'work' && typeof renderWork === 'function' ? renderWork() : renderCerts()}</div>`;
+    <div class="fade-in">${state.sub === 'work' && typeof renderWork === 'function' ? renderWork() : renderSubjects()}</div>`;
 }
+
+/* =====================================================================
+   ПРЕДМЕТЫ: выбираете предмет из списка — все его пропуски календарём или списком
+   ===================================================================== */
+state.sj = store.get('hp.sjSel', null);
+state.sjView = store.get('hp.sjView', 'cal');
+state.sjOpen = !state.sj;   // список предметов раскрыт, пока предмет не выбран
+state.sjDay = null;
+function subjSummary() {
+  const t0 = now(), st = {};
+  MY_SUBJECTS.forEach(s => { st[s] = { total: 0, held: 0, skip: 0, plan: 0, occ: [] }; });
+  occurrences(SEM_START, SEM_END).forEach(o => {
+    const x = st[o.p.s]; if (!x) return;
+    x.total++; x.occ.push(o);
+    if (o.end <= t0) { x.held++; if (skips[o.key]) x.skip++; } else if (skips[o.key]) x.plan++;
+  });
+  return st;
+}
+const sjState = (o, t0) => skips[o.key] ? (o.end > t0 ? 'pl' : 'sk') : o.end > t0 ? 'fu' : 'at';
+const SJ_LBL = { sk: 'пропуск', pl: 'не пойду', at: 'был', fu: 'впереди' };
+function sjRow(o, t0) {
+  const t = o.p.t && TEACHERS[o.p.t] ? TEACHERS[o.p.t].name : '';
+  const k = sjState(o, t0), r = skips[o.key] && skips[o.key].r && skips[o.key].r !== 'none' ? ' · ' + REASONS[skips[o.key].r].toLowerCase() : '';
+  return `<div class="sj-item ${k}"><span class="sj-date"><b>${o.date.getDate()}</b>${MONTHS[o.date.getMonth()].slice(0, 3)}<small>${DOW_SHORT[o.p.d]}</small></span>
+    <span class="sj-info"><span>${o.p.n} пара · ${BELLS[o.p.n][0]}–${BELLS[o.p.n][1]}</span><small>${TYPES[o.p.type]}${o.p.room ? ' · ' + esc(o.p.room) : ''}${t ? ' · ' + esc(t) : ''}</small></span>
+    <em>${SJ_LBL[k]}${r}</em></div>`;
+}
+function sjCalendar(x, t0) {
+  const byDay = {};
+  x.occ.forEach(o => { (byDay[iso(o.date)] = byDay[iso(o.date)] || []).push(o); });
+  const td = iso(today), months = [];
+  for (let m = new Date(SEM_START.getFullYear(), SEM_START.getMonth(), 1); m <= SEM_END; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+    const mo = m.getMonth(), last = new Date(m.getFullYear(), mo + 1, 0), end = addDays(mondayOf(last), 6);
+    if (!x.occ.some(o => o.date.getMonth() === mo && o.date.getFullYear() === m.getFullYear())) continue; // месяц без пар предмета не показываем
+    let cells = '';
+    const from = mondayOf(m) < mondayOf(SEM_START) ? mondayOf(SEM_START) : mondayOf(m); // недели до начала семестра не рисуем
+    for (let d = from; d <= end && d <= addDays(mondayOf(SEM_END), 6); d = addDays(d, 1)) {
+      if (d.getMonth() !== mo) { cells += '<span class="sj-c out"></span>'; continue; }
+      const k = iso(d), list = byDay[k] || [];
+      const st = list.map(o => sjState(o, t0));
+      const cls = st.includes('sk') ? 'sk' : st.includes('pl') ? 'pl' : st.includes('at') ? 'at' : st.length ? 'fu' : '';
+      const n = list.length > 1 ? `<sup>${list.length}</sup>` : '';
+      cells += cls ? `<button class="sj-c ${cls}${k === td ? ' today' : ''}${state.sjDay === k ? ' sel' : ''}" data-sjday="${k}" aria-label="${d.getDate()} ${MONTHS[mo]}: ${st.map(s => SJ_LBL[s]).join(', ')}">${d.getDate()}${n}</button>`
+        : `<span class="sj-c${k === td ? ' today' : ''}">${d.getDate()}</span>`;
+    }
+    months.push(`<div class="sj-month"><p class="sj-mt">${MONTHS_NOM[mo]}</p><div class="sj-grid">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(w => `<span class="sj-w">${w}</span>`).join('')}${cells}</div></div>`);
+  }
+  const day = state.sjDay && byDay[state.sjDay];
+  const detail = day ? `<div class="sj-detail fade-in"><div class="cgd-head"><b>${DOW_LONG[dow(fromIso(state.sjDay))]}, ${fmtD(fromIso(state.sjDay))}</b><button class="btn round sm" data-sjday="" aria-label="Закрыть">${ICON.x}</button></div>${day.map(o => sjRow(o, t0)).join('')}</div>` : '';
+  return `<div class="sj-months">${months.join('')}</div>${detail}
+    <div class="legend sj-legend"><span><i class="sk"></i>пропуск</span><span><i class="pl"></i>не пойду</span><span><i class="at"></i>был</span><span><i class="fu"></i>впереди</span></div>`;
+}
+function renderSubjects() {
+  const t0 = now(), st = subjSummary();
+  if (!MY_SUBJECTS.length) return '<div class="card glass"><div class="empty">В расписании нет предметов</div></div>';
+  const list = MY_SUBJECTS.slice().sort((a, b) => (st[b].skip + st[b].plan) - (st[a].skip + st[a].plan) || a.localeCompare(b, 'ru'));
+  if (!state.sj || !st[state.sj]) state.sj = list[0];
+  const warn = x => (x.skip + x.plan) > Math.floor(x.total * LIMIT) ? 'over' : '';
+  const cnt = x => `${x.skip}${x.plan ? ` <small>+${x.plan}</small>` : ''}`;
+  const pickRows = list.map(s => `<button class="sj-row${s === state.sj ? ' on' : ''}" data-sj="${esc(s)}" aria-pressed="${s === state.sj}"><span>${esc(s)}</span><i class="${warn(st[s])}">${cnt(st[s])}</i></button>`).join('');
+  const x = st[state.sj];
+  const allow = Math.floor(x.total * LIMIT), left = allow - x.skip - x.plan;
+  const pct = x.held ? Math.round(x.skip / x.held * 100) : 0;
+  const missed = x.occ.filter(o => skips[o.key]);
+  const past = missed.filter(o => o.end <= t0).reverse(), plan = missed.filter(o => o.end > t0);
+  const view = state.sjView === 'list' ? 'list' : 'cal';
+  const listHtml = missed.length
+    ? `${plan.length ? `<p class="gp-lbl">Не пойду · ${plan.length}</p>${plan.map(o => sjRow(o, t0)).join('')}` : ''}
+       ${past.length ? `<p class="gp-lbl">Пропущено · ${past.length}</p>${past.map(o => sjRow(o, t0)).join('')}` : ''}`
+    : '<div class="empty">По этому предмету пропусков нет</div>';
+  return `
+    <div class="card glass sj-pick ${state.sjOpen ? 'open' : ''}">
+      <button class="fold-btn sj-cur" data-sjopen aria-expanded="${state.sjOpen}"><span><small>Предмет</small>${esc(state.sj)}</span>${CHEV}</button>
+      ${state.sjOpen ? `<div class="sj-list fold-in">${pickRows}</div><p class="hint">Цифра — пропуски, «+» — отмеченные «не пойду».</p>` : ''}
+    </div>
+    <div class="card glass">
+      <div class="kpis kpis3"><div class="kpi"><b class="${pct >= LIMIT * 100 ? 'rose' : ''}">${x.skip}<small> / ${x.held}</small></b><span>пропущено из прошедших · ${pct}%</span></div>
+        <div class="kpi"><b>${x.plan}</b><span>не пойду</span></div>
+        <div class="kpi"><b class="${left < 0 ? 'rose' : ''}">${left}</b><span>${left < 0 ? 'сверх' : 'ещё можно'} из ${allow} (${Math.round(LIMIT * 100)}% от ${x.total})</span></div></div>
+    </div>
+    <div class="card glass sj-card">
+      <div class="seg glass mini-seg" role="group" aria-label="Вид">${[['cal', 'Календарь'], ['list', 'Списком']].map(([k, l]) => `<button data-sjv="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}</div>
+      ${view === 'cal' ? sjCalendar(x, t0) : `<div class="sj-items">${listHtml}</div>`}
+    </div>
+    ${MY_SUBJECTS.length > 1 ? `<div class="card glass fold-card ${isOpen('cmp') ? 'open' : ''}">${foldHead('cmp', 'Сравнение предметов', cmpSel.length ? cmpSel.length + ' из 3' : '')}
+      ${foldBody('cmp', `<div class="cmp-in">${renderCompare()}</div>`)}</div>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-sj], [data-sjopen], [data-sjv], [data-sjday]');
+  if (!t) return;
+  const ds = t.dataset;
+  if (ds.sj != null) { state.sj = ds.sj; state.sjOpen = false; state.sjDay = null; store.set('hp.sjSel', ds.sj); render(); return; }
+  if ('sjopen' in ds) { state.sjOpen = !state.sjOpen; render(); return; }
+  if (ds.sjv) { state.sjView = ds.sjv; store.set('hp.sjView', ds.sjv); render(); return; }
+  if (ds.sjday != null) { state.sjDay = ds.sjday && ds.sjday !== state.sjDay ? ds.sjday : null; render(); }
+});
 
 /* =====================================================================
    АНАЛИЗ ПРОПУСКОВ И СПРАВОК

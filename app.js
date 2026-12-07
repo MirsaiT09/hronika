@@ -59,7 +59,7 @@ const state = {
   tab: 'pairs', weekOffset: 0, day: today.getDay() === 0 ? 0 : dow(today),
   teacher: null, query: '', tWeek: 0, tDay: today.getDay() === 0 ? 0 : dow(today),
   period: 'sem', pOffset: 0, justStamped: null,
-  sub: ({ cmp: 'certs' })[store.get('hp.skipsSub', 'stats')] || store.get('hp.skipsSub', 'stats'), // Прогулы: stats | certs | work (сравнение — окно в «Справках»)
+  sub: ({ cmp: 'subj', certs: 'subj' })[store.get('hp.skipsSub', 'stats')] || store.get('hp.skipsSub', 'stats'), // Прогулы: stats | subj | work (справки убраны)
 };
 
 /* ---------- расписание ---------- */

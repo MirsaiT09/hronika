@@ -331,3 +331,50 @@
 [data-skin="st"] .strip-legend i.s-skip { background: var(--accent); border-color: var(--accent); }
 [data-skin="st"] .strip-legend i.s-busy { border-color: var(--ink); border-style: dashed; }
 [data-skin="st"] .strip-legend i.s-closed { background: rgb(var(--ik) / .14); }
+
+/* ---------- Прогулы → Предметы: выбор предмета, календарь и список пропусков ---------- */
+.sj-pick { padding: 0; overflow: hidden; }
+.sj-cur { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.sj-cur span { display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 16px; line-height: 1.25; min-width: 0; }
+.sj-cur small { font-weight: 500; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.sj-pick.open .sj-cur .chev { transform: rotate(90deg); }
+.sj-list { display: flex; flex-direction: column; border-top: 1px solid rgb(var(--ik) / .08); }
+.sj-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: none; border: 0; border-bottom: 1px solid rgb(var(--ik) / .06); font: inherit; font-size: 14.5px; color: var(--ink); text-align: left; cursor: pointer; }
+.sj-row.on { background: rgb(var(--ik) / .06); font-weight: 600; }
+.sj-row i { font-style: normal; flex: none; min-width: 30px; text-align: center; padding: 3px 8px; border-radius: 999px; background: rgb(var(--ik) / .07); font-family: var(--f-pix); font-size: 14px; }
+.sj-row i small { font-size: 11px; color: var(--ink-3); }
+.sj-row i.over { background: var(--accent); color: #fff; }
+.sj-row i.over small { color: rgba(255,255,255,.8); }
+.sj-pick > .hint { margin: 0; padding: 10px 16px 14px; }
+.kpis3 { grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+.sj-months { display: grid; gap: 16px; }
+.sj-mt { margin: 0 0 6px; font-family: var(--f-pix); font-size: 16px; color: var(--ink); }
+.sj-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.sj-w { text-align: center; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); padding-bottom: 2px; }
+.sj-c { position: relative; display: grid; place-items: center; height: 38px; border-radius: 10px; font: inherit; font-size: 13px; color: var(--ink-3); background: none; border: 0; padding: 0; }
+.sj-c.out { visibility: hidden; }
+button.sj-c { cursor: pointer; font-weight: 600; }
+.sj-c.today { outline: 1.5px solid var(--ink-3); outline-offset: -1.5px; }
+.sj-c.at { background: rgb(var(--ik) / .1); color: var(--ink); }
+.sj-c.fu { background: none; color: var(--ink); border: 1px dashed rgb(var(--ik) / .3); }
+.sj-c.sk { background: var(--accent); color: #fff; }
+.sj-c.pl { background: none; color: var(--accent); border: 2px solid var(--accent); }
+.sj-c.sel { box-shadow: 0 0 0 2px var(--solid), 0 0 0 4px var(--ink); }
+.sj-c sup { position: absolute; top: 2px; right: 4px; font-size: 9px; line-height: 1; opacity: .8; }
+.sj-legend i.sk { background: var(--accent); }
+.sj-legend i.pl { background: none; border: 2px solid var(--accent); box-sizing: border-box; }
+.sj-legend i.at { background: rgb(var(--ik) / .14); }
+.sj-legend i.fu { background: none; border: 1px dashed rgb(var(--ik) / .4); box-sizing: border-box; }
+.sj-detail { margin-top: 14px; padding: 12px; border-radius: 16px; background: rgb(var(--ik) / .05); }
+.sj-items .gp-lbl { margin: 4px 0 6px; }
+.sj-items .gp-lbl ~ .gp-lbl { margin-top: 16px; }
+.sj-item { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgb(var(--ik) / .07); }
+.sj-item:last-child { border-bottom: 0; }
+.sj-date { display: flex; flex-direction: column; align-items: center; line-height: 1.05; font-size: 11px; color: var(--ink-3); }
+.sj-date b { font-family: var(--f-pix); font-weight: 500; font-size: 20px; color: var(--ink); }
+.sj-date small { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
+.sj-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; color: var(--ink); }
+.sj-info small { font-size: 12px; color: var(--ink-2); }
+.sj-item em { font-style: normal; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: rgb(var(--ik) / .07); color: var(--ink-2); }
+.sj-item.sk em { background: var(--accent); color: #fff; }
+.sj-item.pl em { background: none; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
