@@ -491,6 +491,10 @@ function renderCompare() {
    ===================================================================== */
 let exams = store.get('hp.exams', []);
 const saveExams = () => store.set('hp.exams', exams);
+if (!exams.length && D.sessionExams && D.sessionExams[GROUP.id]) {
+  exams = D.sessionExams[GROUP.id].slice();
+  saveExams();
+}
 
 function attendanceStats() {
   const t0 = now();
